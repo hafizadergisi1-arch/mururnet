@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MürurNET TÜBİTAK Demo - Lokal Çalışır Versiyon</title>
+    <!-- Tailwind CSS (Görünüm için) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React ve ReactDOM (Uygulama Mantığı için) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel (JSX'i tarayıcıda çalıştırmak için) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        /* Proje özel fontu */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+        #root {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useCallback } = React;
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+
+        // Bu kısımda Lucide-React ikonları yerine basit SVG/Sembol karşılıklarını tanımlıyoruz
+        // Çünkü Lucide-React, Node.js ortamı olmadan doğrudan CDN'den yüklenemez.
+        const Icon = ({ children, className, size = 20, color = 'currentColor' }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const FileText = (props) => <Icon {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></Icon>;
+        const Clock = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
+        const User = (props) => <Icon {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>;
+        const LogIn = (props) => <Icon {...props}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></Icon>;
+        const Search = (props) => <Icon {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></Icon>;
+        const Plus = (props) => <Icon {...props}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+        const ArrowLeft = (props) => <Icon {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></Icon>;
+        const CheckCircle = (props) => <Icon {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></Icon>;
+        const XCircle = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></Icon>;
+        const MinusCircle = (props) => <Icon {...props}><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></Icon>;
+        const MapPin = (props) => <Icon {...props}><path d="M12 18s-3.5-6.5-3.5-10a3.5 3.5 0 0 1 7 0c0 3.5-3.5 10-3.5 10z"/><circle cx="12" cy="7" r="1.5"/></Icon>;
+        const Calendar = (props) => <Icon {...props}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></Icon>;
+        const Shield = (props) => <Icon {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></Icon>;
+        const FileBadge = (props) => <Icon {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M10 18h4"/><path d="M10 14h4"/></Icon>;
+        const X = (props) => <Icon {...props}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+        
+        
+        // TÜBİTAK Projesi MürurNET için Gelişmiş Demo Uygulaması
+        // Amaç: Projenin canlı demosu olarak kullanılmak üzere tasarlanmıştır.
+
+        // Statik Mock Veri Seti
+        const mockApplications = [
+          {
+            id: 1,
+            type: 'Aile Ziyareti',
+            city: 'İstanbul',
+            destination: 'Bursa',
+            dateRange: '12-19 Kasım 2025',
+            status: 'completed',
+            riskScore: 0.1, // Düşük risk
+            documents: [{ name: 'QR İzin Belgesi', format: 'PDF' }],
+            image: 'https://placehold.co/400x200/535C91/FFFFFF?text=Aile+Ziyareti',
+          },
+          {
+            id: 2,
+            type: 'Eğitim İzni',
+            city: 'Ankara',
+            destination: 'Kayseri',
+            dateRange: '15 Şubat-15 Mart 2026',
+            status: 'pending',
+            riskScore: 0.45, // Orta risk
+            documents: [],
+            image: 'https://placehold.co/400x200/527A79/FFFFFF?text=Eğitim+İzni',
+          },
+          {
+            id: 3,
+            type: 'Sinai Mülkiyet İzni',
+            city: 'Adana',
+            destination: 'Mersin',
+            dateRange: '15 Mart-30 Mart 2026',
+            status: 'rejected',
+            riskScore: 0.9, // Yüksek risk
+            documents: [],
+            image: 'https://placehold.co/400x200/92404A/FFFFFF?text=Sinai+Mülkiyet',
+          },
+          {
+            id: 4,
+            type: 'Ziyaret İzni',
+            city: 'Samsun',
+            destination: 'Sivas',
+            dateRange: '22-29 Kasım 2026',
+            status: 'completed',
+            riskScore: 0.25, // Düşük risk
+            documents: [{ name: 'QR İzin Belgesi', format: 'PDF' }],
+            image: 'https://placehold.co/400x200/7798AB/FFFFFF?text=Ziyaret+İzni',
+          },
+        ];
+
+        // Ana Renk Paleti (MürurNET logosundan esinlenilmiştir)
+        const COLORS = {
+          primary: '#E01E35', // Kırmızı (Accent/Risk)
+          secondary: '#203A69', // Koyu Mavi (Primary)
+          accent: '#A0B4D8', // Açık Mavi (UI)
+          background: '#F8F9FA', // Açık Gri
+          success: '#28A745',
+          warning: '#FFC107',
+          danger: '#DC3545',
+        };
+
+        // -------------------------------------------------------------
+        // Yardımcı Bileşenler
+        // -------------------------------------------------------------
+
+        const StatusPill = ({ status }) => {
+          let text, icon: Icon, color;
+          switch (status) {
+            case 'completed':
+              text = 'Onaylandı';
+              icon = CheckCircle;
+              color = 'bg-green-100 text-green-700 border-green-300';
+              break;
+            case 'pending':
+              text = 'İncelemede';
+              icon = Clock;
+              color = 'bg-yellow-100 text-yellow-700 border-yellow-300';
+              break;
+            case 'rejected':
+              text = 'Reddedildi';
+              icon = XCircle;
+              color = 'bg-red-100 text-red-700 border-red-300';
+              break;
+            default:
+              text = 'Bilinmiyor';
+              icon = MinusCircle;
+              color = 'bg-gray-100 text-gray-700 border-gray-300';
+          }
+          const IconComponent = icon;
+          return (
+            <div className={`flex items-center text-xs font-semibold px-2 py-1 rounded-full border ${color}`}>
+              <IconComponent className="w-3 h-3 mr-1" />
+              {text}
+            </div>
+          );
+        };
+
+        const DetailItem = ({ label, value }) => (
+            <div className="flex justify-between border-b border-gray-100 py-2">
+                <span className="text-gray-500 text-sm">{label}</span>
+                <span className="font-medium text-gray-700 text-sm">{value}</span>
+            </div>
+        );
+
+        // MürurNET Logo Bileşeni (Logoyu SVG olarak simüle etme)
+        const MururNetLogo = () => (
+            <svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Arka Plan Yuvarlatılmış Kare */}
+                <rect width="100" height="100" rx="20" fill={COLORS.primary} />
+                {/* Koyu Mavi Alan (Aşağıdaki El ve Yazı için) */}
+                <rect y="50" width="100" height="50" fill={COLORS.secondary} />
+                
+                {/* Şehir Silüeti (Beyaz) */}
+                <g fill="white">
+                    <path d="M 25 35 L 25 45 L 30 45 L 30 35 Z" /> {/* Küçük Bina 1 */}
+                    <path d="M 35 25 L 35 45 L 45 45 L 45 25 Z" /> {/* Uzun Bina 1 */}
+                    <path d="M 50 15 L 50 45 L 60 45 L 60 15 Z" /> {/* En Uzun Bina */}
+                    <path d="M 65 30 L 65 45 L 70 45 L 70 30 Z" /> {/* Küçük Bina 2 */}
+                    <path d="M 75 35 L 75 45 L 80 45 L 80 35 Z" /> {/* Küçük Bina 3 */}
+                    <path d="M 20 45 L 85 45 L 85 50 L 20 50 Z" /> {/* Temel */}
+                </g>
+                
+                {/* Kollar / Eller (Beyaz, Silüeti Taşıyan) */}
+                <path d="M 15 50 Q 50 60 85 50 L 85 55 Q 50 65 15 55 Z" fill="white" />
+                
+                {/* Metin (MürurNET) */}
+                <text 
+                    x="50" 
+                    y="85" 
+                    textAnchor="middle" 
+                    fontSize="18" 
+                    fontWeight="bold" 
+                    fill="white"
+                    fontFamily="sans-serif"
+                >
+                    MürurNET
+                </text>
+            </svg>
+        );
+
+
+        // -------------------------------------------------------------
+        // Yeni Başvuru Formu (Modal)
+        // -------------------------------------------------------------
+
+        const NewApplicationModal = ({ onClose, onAddApplication }) => {
+            const [title, setTitle] = useState('');
+            const [city, setCity] = useState('İstanbul');
+            const [destination, setDestination] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                // Simülasyon: Yeni başvuruyu pending olarak ekle
+                const newApp = {
+                    id: Date.now(),
+                    type: title || 'Belirsiz Başvuru',
+                    city,
+                    destination: destination || 'Bilinmiyor',
+                    dateRange: new Date().toLocaleDateString('tr-TR'),
+                    status: 'pending',
+                    riskScore: 0.5,
+                    documents: [],
+                    image: 'https://placehold.co/400x200/9C27B0/FFFFFF?text=Yeni+Başvuru',
+                };
+                onAddApplication(newApp);
+                onClose();
+            };
+
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-end sm:items-center justify-center z-50 p-4">
+                    <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 transform transition-all duration-300">
+                        <div className="flex justify-between items-center border-b pb-3 mb-4">
+                            <h2 className="text-xl font-bold" style={{ color: COLORS.secondary }}>Yeni Başvuru Ekle</h2>
+                            <button onClick={onClose} className="p-1 rounded-full text-gray-500 hover:bg-gray-100">
+                                <X className="w-6 h-6" />
+                            </button>
+                        </div>
+                        
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <input
+                                type="text"
+                                placeholder="Başvuru Tipi (Örn: Seyahat İzni)"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                required
+                                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <select
+                                value={city}
+                                onChange={(e) => setCity(e.target.value)}
+                                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                <option>İstanbul</option>
+                                <option>Ankara</option>
+                                <option>İzmir</option>
+                                <option>Diyarbakır</option>
+                            </select>
+                            <input
+                                type="text"
+                                placeholder="Varış Şehri"
+                                value={destination}
+                                onChange={(e) => setDestination(e.target.value)}
+                                required
+                                className="w-full p-3 border border-gray-300 rounded-xl focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <button
+                                type="submit"
+                                style={{ backgroundColor: COLORS.primary }}
+                                className="w-full py-3 rounded-xl text-white font-bold text-lg shadow-md hover:opacity-90 transition duration-150"
+                            >
+                                Başvuruyu Oluştur
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+
+        // -------------------------------------------------------------
+        // Ekran Bileşenleri
+        // -------------------------------------------------------------
+
+        const LoginScreen = ({ setView }) => {
+          const [tcNo, setTcNo] = useState('');
+
+          const handleLogin = (e) => {
+            e.preventDefault();
+            if (tcNo.length === 11) {
+              setView('applications');
+            } else {
+              // alert() yerine console.log kullanılmıştır.
+              console.log('Lütfen geçerli bir T.C. Kimlik No giriniz (11 hane demo için).');
+            }
+          };
+
+          return (
+            <div className="flex flex-col items-center justify-center h-full p-8 bg-gray-900">
+              <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 sm:p-8">
+                <div className="flex flex-col items-center mb-6">
+                  {/* LOGO BURADA */}
+                  <div className="mb-3">
+                     <MururNetLogo /> 
+                  </div>
+                  <h2 className="text-2xl font-bold" style={{ color: COLORS.secondary }}>MürurNET</h2>
+                  <p className="text-sm text-gray-500 mt-1">Lütfen T.C. Kimlik No Giriniz</p>
+                </div>
+
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <input
+                    type="number"
+                    placeholder="T.C. Kimlik No"
+                    value={tcNo}
+                    onChange={(e) => setTcNo(e.target.value.slice(0, 11))} // Max 11 hane
+                    className="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: COLORS.accent, color: COLORS.secondary }}
+                    className="w-full py-3 rounded-xl font-bold text-lg shadow-md hover:bg-opacity-90 transition duration-150"
+                  >
+                    Oturum Aç
+                  </button>
+                </form>
+                
+                <div className="my-6 border-t border-gray-200" />
+                
+                <button
+                  onClick={() => setView('applications')} // Demo için direkt geçiş
+                  style={{ backgroundColor: COLORS.primary }}
+                  className="w-full py-3 rounded-xl text-white font-bold text-lg shadow-md hover:opacity-90 transition duration-150 flex items-center justify-center"
+                >
+                  <div className="w-6 h-6 mr-3 border border-white rounded-full flex items-center justify-center font-serif text-sm">e</div>
+                  E-Devlet İle Giriş
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        const ApplicationDashboard = ({ setView, onAddApplication }) => {
+            const [isModalOpen, setIsModalOpen] = useState(false);
+
+          return (
+            <div className="p-4 sm:p-6 pb-20" style={{ backgroundColor: COLORS.background }}>
+                
+              <div className="flex justify-between items-center mb-6">
+                <h1 className="text-2xl font-bold" style={{ color: COLORS.secondary }}>
+                  Başvurular
+                </h1>
+                <button 
+                    onClick={() => setIsModalOpen(true)}
+                    style={{ backgroundColor: COLORS.primary }}
+                    className="flex items-center text-white px-3 py-1 rounded-full text-sm font-semibold shadow-md hover:opacity-90 transition"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Ekle
+                </button>
+              </div>
+
+              {/* Arama Çubuğu */}
+              <div className="relative mb-6">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Ara"
+                  className="w-full p-3 pl-10 border border-gray-200 rounded-full focus:border-blue-500 transition shadow-sm"
+                />
+              </div>
+
+              {/* Başvuru Kartları Listesi */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {mockApplications.map((app) => (
+                  <div
+                    key={app.id}
+                    className="bg-white rounded-xl shadow-lg overflow-hidden transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] cursor-pointer border border-gray-100"
+                    onClick={() => setView('statusList')}
+                  >
+                    <img 
+                      src={app.image} 
+                      alt={app.type} 
+                      className="w-full h-28 object-cover" 
+                      onError={(e) => { e.target.onerror = null; e.target.src = `https://placehold.co/400x112/${COLORS.secondary.substring(1)}/FFFFFF?text=${app.type.replace(/ /g, '+')}` }} 
+                    />
+                    <div className="p-3">
+                      <h3 className="text-md font-extrabold" style={{ color: COLORS.secondary }}>{app.type}</h3>
+                      <p className="text-xs text-gray-600 flex items-center mt-1">
+                        <MapPin className="w-3 h-3 mr-1 text-gray-400" />
+                        {app.city} → {app.destination}
+                      </p>
+                      <p className="text-xs text-gray-600 flex items-center">
+                        <Calendar className="w-3 h-3 mr-1 text-gray-400" />
+                        {app.dateRange}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {isModalOpen && <NewApplicationModal onClose={() => setIsModalOpen(false)} onAddApplication={onAddApplication} />}
+            </div>
+          );
+        };
+
+        const StatusScreen = ({ setView, application }) => {
+          // Risk Skoruna göre renk ve yorum belirleme
+          const getRiskDetails = (score) => {
+            let level, color, comment;
+            if (score < 0.3) {
+              level = 'Çok Düşük';
+              color = COLORS.success;
+              comment = 'Kişisel ve coğrafi risk faktörleri minimum düzeyde. Hızlı onay bekleniyor.';
+            } else if (score < 0.6) {
+              level = 'Orta';
+              color = COLORS.warning;
+              comment = 'Bazı ikamet veya seyahat geçmişi verileri inceleniyor. Ek belge talebi olabilir.';
+            } else {
+              level = 'Yüksek';
+              color = COLORS.danger;
+              comment = 'Belge eksikliği veya güvenlik sorgusunda yüksek risk tespit edildi. Büyük ihtimalle reddedilecek.';
+            }
+            return { level, color, comment };
+          };
+          
+          const risk = getRiskDetails(application.riskScore);
+
+          return (
+            <div className="p-4 sm:p-6 pb-20 min-h-full" style={{ backgroundColor: COLORS.background }}>
+              {/* Geri Butonu */}
+              <button
+                onClick={() => setView('statusList')}
+                className="flex items-center text-blue-600 font-semibold mb-6 hover:text-blue-800 transition"
+              >
+                <ArrowLeft className="w-5 h-5 mr-1" />
+                Başvuru Durumlarına Geri Dön
+              </button>
+
+              {/* Başlık ve Durum */}
+              <div className="bg-white p-6 rounded-2xl shadow-lg mb-6 flex justify-between items-center border-l-4 border-gray-200">
+                <div>
+                    <h1 className="text-xl font-bold" style={{ color: COLORS.secondary }}>
+                    {application.type} Başvurusu
+                    </h1>
+                    <p className="text-sm text-gray-500 mt-1">Başvuru ID: #{application.id.toString().padStart(6, '0')}</p>
+                </div>
+                <StatusPill status={application.status} />
+              </div>
+
+              {/* Risk Analizi Motoru Sonucu */}
+              <div className="bg-white p-6 rounded-2xl shadow-lg mb-6">
+                <h2 className="text-lg font-bold mb-3 flex items-center border-b pb-2" style={{ color: COLORS.secondary }}>
+                  <Shield className="w-5 h-5 mr-2 text-red-500" />
+                  Risk Analizi Motoru (RAM)
+                </h2>
+                
+                <div className="flex justify-between items-center py-2">
+                    <span className="text-gray-500">Skor (0.0 - 1.0):</span>
+                    <span className="font-extrabold text-xl" style={{ color: risk.color }}>{application.riskScore.toFixed(2)}</span>
+                </div>
+                
+                <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+                    <span className="text-gray-500">Risk Seviyesi:</span>
+                    <span className="font-semibold" style={{ color: risk.color }}>{risk.level}</span>
+                </div>
+                
+                <p className="mt-4 text-sm font-medium italic" style={{ color: risk.color }}>
+                    RAM Yorumu: {risk.comment}
+                </p>
+              </div>
+
+
+              {/* Seyahat Bilgileri */}
+              <div className="bg-white p-6 rounded-2xl shadow-lg mb-6 space-y-4">
+                <h2 className="text-lg font-bold border-b pb-2 mb-3" style={{ color: COLORS.primary }}>
+                  Seyahat Bilgileri
+                </h2>
+                
+                <DetailItem label="Başlangıç Şehri" value={application.city} />
+                <DetailItem label="Varış Şehri" value={application.destination} />
+                <DetailItem label="Seyahat Aralığı" value={application.dateRange} />
+              </div>
+
+              {/* İşlem Butonları */}
+              <div className="mt-8 space-y-3">
+                <button 
+                    className={`w-full py-3 text-white rounded-xl font-bold shadow-md transition ${
+                        application.status === 'completed' 
+                        ? 'bg-green-600 hover:bg-green-700' 
+                        : 'bg-gray-400 cursor-not-allowed'
+                    }`}
+                    onClick={() => application.status === 'completed' && setView('documents')}
+                    disabled={application.status !== 'completed'}
+                >
+                    QR Kodlu Belgeyi Görüntüle
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        const StatusListScreen = ({ setView }) => {
+          const [filter, setFilter] = useState('');
+          const [searchQuery, setSearchQuery] = useState('');
+
+          const filteredApplications = useMemo(() => {
+            return mockApplications.filter(app => {
+              const matchesFilter = !filter || app.status === filter;
+              const matchesSearch = app.type.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                    app.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                    app.destination.toLowerCase().includes(searchQuery.toLowerCase());
+              return matchesFilter && matchesSearch;
+            });
+          }, [filter, searchQuery]);
+
+          // Tekil bir başvuruyu görüntülemek için
+          const handleViewDetails = (appId) => {
+              const app = mockApplications.find(a => a.id === appId);
+              if (app) {
+                  setView('status', app); // Status ekranına geçiş ve uygulama verisini taşı
+              }
+          };
+
+
+          return (
+            <div className="p-4 sm:p-6 pb-20" style={{ backgroundColor: COLORS.background }}>
+              <h1 className="text-2xl font-bold mb-6" style={{ color: COLORS.secondary }}>
+                Başvuru Durumları
+              </h1>
+
+              {/* Arama ve Filtreleme */}
+              <div className="mb-6 space-y-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Başvuru Ara..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full p-3 pl-10 border border-gray-200 rounded-full focus:border-blue-500 transition shadow-sm"
+                  />
+                </div>
+                
+                <div className="flex space-x-2 overflow-x-auto pb-1">
+                  {['', 'pending', 'completed', 'rejected'].map(s => (
+                    <button
+                      key={s || 'all'}
+                      onClick={() => setFilter(s)}
+                      className={`px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
+                        filter === s ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      {s === 'pending' ? 'İncelemede' : s === 'completed' ? 'Onaylandı' : s === 'rejected' ? 'Reddedildi' : 'Tümü'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Durum Kartları */}
+              <div className="space-y-3">
+                {filteredApplications.map(app => (
+                  <div
+                    key={app.id}
+                    onClick={() => handleViewDetails(app.id)}
+                    className="bg-white p-4 rounded-xl shadow-md flex justify-between items-center cursor-pointer hover:shadow-lg transition-shadow duration-200 border-l-4 border-gray-200"
+                  >
+                    <div>
+                      <p className="font-semibold" style={{ color: COLORS.secondary }}>{app.type}</p>
+                      <p className="text-xs text-gray-500 flex items-center">
+                        <MapPin className="w-3 h-3 mr-1" /> {app.city} → {app.destination}
+                      </p>
+                    </div>
+                    <StatusPill status={app.status} />
+                  </div>
+                ))}
+                {filteredApplications.length === 0 && (
+                  <div className="text-center p-10 text-gray-500 italic">Filtreye uygun başvuru bulunamadı.</div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        const DocumentsScreen = ({ setView }) => {
+            const approvedApplications = mockApplications.filter(app => app.status === 'completed');
+
+            const showDocumentAlert = (appId) => {
+                 // alert() yerine console.log kullanılmıştır.
+                console.log(`Başvuru ID: #${appId.toString().padStart(6, '0')} için QR kodlu belge indiriliyor.`);
+                
+                // Demo amaçlı basit bir modal gösterilebilir.
+                const modal = document.createElement('div');
+                modal.innerHTML = `
+                    <div style="position:fixed; inset:0; background:rgba(0,0,0,0.6); display:flex; justify-content:center; align-items:center; z-index:9999;">
+                        <div style="background:white; padding:30px; border-radius:15px; max-width:90%; text-align:center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                            <h3 style="color:${COLORS.secondary}; font-weight:bold; margin-bottom:15px;">İzin Belgesi Görüntülendi</h3>
+                            <p style="color:green; font-size:14px; margin-bottom:20px;">QR Kodlu Seyahat İzni Başarıyla Oluşturuldu ve İndirmeye Hazır.</p>
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=MururNET_IZIN_${appId}" alt="QR Code" style="margin: 10px auto;">
+                            <button onclick="document.body.removeChild(this.parentNode.parentNode)" style="background:${COLORS.primary}; color:white; padding:10px 20px; border-radius:10px; margin-top:20px; font-weight:bold; cursor:pointer;">Kapat</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+            };
+
+            return (
+                <div className="p-4 sm:p-6 pb-20 min-h-full" style={{ backgroundColor: COLORS.background }}>
+                    <h1 className="text-2xl font-bold mb-6" style={{ color: COLORS.secondary }}>
+                        Belgelerim (Onaylanmış İzinler)
+                    </h1>
+
+                    <p className="text-sm text-gray-600 mb-6 border-l-4 border-green-500 pl-3 py-1 bg-white rounded-lg shadow-sm">
+                        Burada sadece **Onaylanmış** seyahat izinlerinin QR kodlu belgeleri listelenir.
+                    </p>
+
+                    <div className="space-y-4">
+                        {approvedApplications.length > 0 ? (
+                            approvedApplications.map(app => (
+                                <div key={app.id} className="bg-white p-4 rounded-xl shadow-md border-l-8 border-green-500 flex items-center justify-between">
+                                    <div>
+                                        <h3 className="font-bold text-lg" style={{ color: COLORS.secondary }}>{app.type} İzni</h3>
+                                        <p className="text-sm text-gray-600 flex items-center mt-1">
+                                            <Calendar className="w-4 h-4 mr-1 text-gray-400" /> {app.dateRange}
+                                        </p>
+                                    </div>
+                                    <button 
+                                        className="flex items-center bg-green-500 text-white px-3 py-2 rounded-full text-sm font-semibold hover:bg-green-600 transition shadow-md"
+                                        onClick={() => showDocumentAlert(app.id)}
+                                    >
+                                        <FileBadge className="w-4 h-4 mr-1" />
+                                        Belgeyi Gör
+                                    </button>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="text-center p-10 bg-white rounded-xl shadow-md text-gray-500 italic">
+                                Henüz onaylanmış bir izniniz bulunmamaktadır.
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+
+        // -------------------------------------------------------------
+        // Ana Uygulama Yapısı
+        // -------------------------------------------------------------
+
+        const App = () => {
+          // view: 'login', 'users', 'applications', 'statusList', 'status', 'documents'
+          const [view, setView] = useState('login'); 
+          const [currentAppDetails, setCurrentAppDetails] = useState(mockApplications[0]); // Detayları gösterilecek uygulama
+          const [apps, setApps] = useState(mockApplications);
+
+          // setView fonksiyonunu güncelleyelim
+          const handleSetView = useCallback((newView, data = null) => {
+            setView(newView);
+            if (newView === 'status' && data) {
+              setCurrentAppDetails(data);
+            }
+          }, []);
+          
+          // Yeni başvuru ekleme simülasyonu
+          const handleAddApplication = (newApp) => {
+            // Statik listeye ekleyerek anlık bir güncelleme simüle ediyoruz
+            setApps(prevApps => [newApp, ...prevApps]); // Yeni ekleneni başa al
+          };
+
+
+          // Merkezi İçerik Alanı
+          const renderContent = () => {
+            switch (view) {
+              case 'login':
+                return <LoginScreen setView={handleSetView} />;
+              case 'applications':
+                return <ApplicationDashboard setView={handleSetView} onAddApplication={handleAddApplication} />;
+              case 'statusList':
+                return <StatusListScreen setView={handleSetView} />;
+              case 'status':
+                return <StatusScreen setView={handleSetView} application={currentAppDetails} />;
+              case 'documents':
+                return <DocumentsScreen setView={handleSetView} />;
+              case 'users':
+                return <UserProfileScreen setView={handleSetView} />; // Basit bir profil ekranına yönlendirelim
+              default:
+                return <ApplicationDashboard setView={handleSetView} onAddApplication={handleAddApplication} />;
+            }
+          };
+
+          // Alt Navigasyon Çubuğu (Login ekranında görünmez)
+          const isNavVisible = view !== 'login';
+          
+          const NavItem = ({ targetView, icon: Icon, label }) => {
+            // 'status' ve 'statusList' ikisi de aynı sekmede görünebilir (Başvuru Durumları)
+            const isActive = view === targetView || 
+                             (targetView === 'statusList' && view === 'status') ||
+                             (targetView === 'applications' && view === 'applications'); 
+
+            return (
+                <button
+                    onClick={() => handleSetView(targetView)}
+                    className={`flex flex-col items-center p-1 transition-colors duration-200 ${
+                        isActive 
+                        ? 'text-blue-600 font-bold' 
+                        : 'text-gray-400 hover:text-gray-600'
+                    }`}
+                >
+                    <Icon className="w-6 h-6" />
+                    <span className="text-xs mt-1">{label}</span>
+                </button>
+            );
+          };
+          
+          const UserProfileScreen = () => (
+            <div className="p-6 pb-20" style={{ backgroundColor: COLORS.background }}>
+                <h1 className="text-2xl font-bold mb-6" style={{ color: COLORS.secondary }}>
+                    Kullanıcı Profili
+                </h1>
+                <div className="bg-white p-6 rounded-2xl shadow-lg border-t-4 border-blue-500">
+                    <div className="flex flex-col items-center mb-4">
+                        <User className="w-16 h-16 text-blue-500 bg-blue-100 p-2 rounded-full" />
+                        <h3 className="text-xl font-bold mt-3 text-gray-800">Kullanıcı 1</h3>
+                    </div>
+                    
+                    <h2 className="text-lg font-bold border-b pb-2 mb-3" style={{ color: COLORS.primary }}>
+                        Kimlik Bilgileri
+                    </h2>
+                    <DetailItem label="Ad Soyad" value="Demo Kullanıcısı" />
+                    <DetailItem label="T.C. Kimlik No" value="12345678901" />
+                    <DetailItem label="Telefon Numarası" value="0532 123 45 67" />
+                    
+                    <button 
+                        onClick={() => handleSetView('login')}
+                        className="w-full py-2 mt-6 bg-red-500 text-white rounded-xl font-bold hover:bg-red-600 transition"
+                    >
+                        <LogIn className="w-4 h-4 inline mr-2" />
+                        Çıkış Yap
+                    </button>
+                </div>
+            </div>
+          );
+
+
+          return (
+            <div className="flex flex-col h-screen max-w-md mx-auto shadow-2xl bg-white border-x border-gray-200">
+              <div className="flex-grow overflow-y-auto">
+                {renderContent()}
+              </div>
+
+              {isNavVisible && (
+                <nav className="flex justify-around bg-white border-t border-gray-200 p-2 shadow-2xl sticky bottom-0 z-10">
+                  <NavItem targetView="users" icon={User} label="Kullanıcılar" />
+                  <NavItem targetView="applications" icon={FileText} label="Başvurular" />
+                  <NavItem targetView="statusList" icon={Clock} label="Durumlar" />
+                  <NavItem targetView="documents" icon={FileBadge} label="Belgeler" />
+                </nav>
+              )}
+            </div>
+          );
+        };
+
+        // Uygulamayı başlat
+        root.render(<App />);
+
+    </script>
+</body>
+</html>
